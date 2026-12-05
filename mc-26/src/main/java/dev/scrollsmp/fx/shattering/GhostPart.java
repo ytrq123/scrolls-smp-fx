@@ -267,8 +267,11 @@ final class GhostPart {
 
     private static int kindOf(int part, double x, double y, double z) {
         if (part == BlockyGiant.HEAD) {
+            if (Armour.SPIRIT && !Armour.GLASS) {
+                return y > 8.0 ? K_PLUME : y > 2.5 && z < -3.0 ? -1 : K_HELM;
+            }
             if (z < -6.6 && y > 8.6) {
-                return K_CREST;
+                return Armour.GLASS ? -1 : K_CREST;
             }
             double blob = Stage.sq(x / 5.3) + Stage.sq((y - 4.6) / 4.1) + Stage.sq((z - 0.4) / 5.1);
             if (blob > 0.88 && blob < 1.12 || Math.hypot(x, z - 0.1) < 2.9 && y < 2.0) {
@@ -867,6 +870,10 @@ final class GhostPart {
         }
         lead = (float) Math.max(0, (s.at - lastAt) / 20.0);
         context(s, s.t, s.at);
+        if (Armour.SPIRIT) {
+            cBlade = gp.pulled <= 0 ? 0 : Math.min(1.04, 0.045 + (gp.pulled / KATANA - katanaLo) / Math.max(1e-3, katanaHi - katanaLo));
+            cLit = Stage.smooth(cForm / 0.55);
+        }
         frames(pose);
         double unit = s.scale * grow;
         s.d.flow(s.ax, s.ay, s.az, 1.0 / s.scale, s.at / 20.0);
@@ -875,8 +882,18 @@ final class GhostPart {
         storm(s, gp);
         katana(s, gp, unit, flash);
         if (cLit > 0 || burst) {
+            if (Armour.SPIRIT) {
+                double[] head = frame[BlockyGiant.HEAD];
+                if (head != null) {
+                    eyeAt[0] = head[9];
+                    eyeAt[1] = head[10] + 6.0;
+                    eyeAt[2] = head[11] - 5.0;
+                }
+            }
             fire(s, unit, flash);
-            smoke(s, unit);
+            if (!Armour.SPIRIT) {
+                smoke(s, unit);
+            }
         }
         heart(s, gp, grow);
         double glow = Math.min(1.5, 0.25 * cEyes + 0.6 * cCharge + 0.5 * cHits + 0.6 * cStroke);
@@ -914,10 +931,21 @@ final class GhostPart {
     }
 
     private void backlight(Stage s, GiantPart gp, double grow) {
+        if (Armour.SPIRIT) {
+            double[] chest = frame[BlockyGiant.CHEST];
+            double thin = gp.backLevel(s) * s.master * cLit;
+            if (chest != null && thin > 0.01 && !burst) {
+                s.figure(chest[9], chest[10] + 7.0, chest[11] + 4.0, grow, t2);
+                float u = (float) s.scale;
+                s.d.billboard(FxTex.GLOW_SOFT, t2[0], t2[1], t2[2], u * 46, u * 44, 0, Stage.argb(MID, Math.min(1, 0.16 * thin)),
+                        FxStyle.GLOW.layer(L_BACK).bloom(false));
+            }
+            return;
+        }
         if (burst) {
             return;
         }
-        double level = gp.backLevel(s) * s.master * cLit;
+        double level = gp.backLevel(s) * s.master * cLit * (Armour.SPIRIT ? 0.3 : 1);
         if (level <= 0.003) {
             return;
         }
@@ -1052,7 +1080,7 @@ final class GhostPart {
         if (chest == null || burst) {
             return;
         }
-        double level = Stage.clamp01((cForm - 0.82) / 0.1) * s.master;
+        double level = Stage.clamp01((cForm - (Armour.SPIRIT ? 0.26 : 0.82)) / 0.1) * s.master;
         if (level <= 0.01) {
             return;
         }
@@ -1066,6 +1094,56 @@ final class GhostPart {
                 Stage.argb(JADE, (0.13 + 0.16 * beat) * level), st.bloom(false));
     }
 
+    private final double[] eyeAt = new double[3];
+
+    private void crown(Stage s, double unit, double level) {
+        double hx = eyeAt[0], hy = eyeAt[1] + 0.5, hz = eyeAt[2] + 2.6;
+        double shown = reveal(hx, hy, hz) * level;
+        if (shown <= 0.01) {
+            return;
+        }
+        for (int k = 0; k < 64; k++) {
+            double h1 = Stage.hash(k * 13 + 5), h2 = Stage.hash(k * 29 + 11), h3 = Stage.hash(k * 7 + 3);
+            boolean hair = k >= 36;
+            double phase = (cSec * (0.45 + 0.4 * h1) + h2) % 1.0;
+            double x, y, z, wide, tall;
+            if (hair) {
+                x = (h1 - 0.5) * 8.0;
+                z = (h3 - 0.5) * 6.0;
+                y = 3.6 + 1.5 * h2 + phase * (5.0 + 5.0 * h3) * (1 - 0.5 * Math.abs(h1 - 0.5) * 2);
+                wide = 2.3 + 1.2 * h3;
+                tall = 6.5 + 4.5 * h1;
+            } else {
+                double turn = k * 2.399963;
+                double side = Math.cos(turn), depth = Math.sin(turn);
+                y = -4.2 + 8.6 * h3 + phase * 2.6;
+                if (depth < -0.45 && y > -2.2 && y < 2.8) {
+                    continue;
+                }
+                x = 4.9 * side;
+                z = 4.2 * depth;
+                wide = 2.6 + 1.0 * h1;
+                tall = 5.2 + 2.0 * h2;
+            }
+            world(s, unit, hx + x, hy + y, hz + z, t1);
+            double w = wide * unit, l = tall * unit;
+            double a = Math.sin(Math.PI * phase) * (hair ? 0.2 : 0.15) * shown;
+            double tone = hair ? 0.1 + 0.75 * phase : 0.2 + 0.7 * phase;
+            int rgb = tone < 0.24 ? Stage.mix(PALE, FLAME, tone / 0.24)
+                    : tone < 0.55 ? Stage.mix(FLAME, MID, (tone - 0.24) / 0.31) : Stage.mix(MID, DEEP, (tone - 0.55) / 0.45);
+            int erosion = (int) Math.min(15, (0.08 + 0.6 * Math.pow(phase, 1.3)) * 16);
+            (z > 0 ? backQ : frontQ).quad(t1[0], t1[1], t1[2], s.rx * w, 0, s.rz * w, 0, l, 0, 0, erosion, Stage.argb(rgb, Math.min(1, a)));
+        }
+    }
+
+    private double reveal(double x, double y, double z) {
+        if (!Armour.SPIRIT || burst) {
+            return 1;
+        }
+        double d = Math.sqrt(Stage.sq(x - eyeAt[0]) + Stage.sq(y - eyeAt[1]) + Stage.sq(z - eyeAt[2]));
+        return Stage.smooth((cForm * 90 - d) / 14.0);
+    }
+
     private void fire(Stage s, double unit, double flash) {
         backQ.n = frontQ.n = topQ.n = 0;
         double level = s.master;
@@ -1075,6 +1153,16 @@ final class GhostPart {
                 continue;
             }
             int kind = aKind[i];
+            double shown = 1;
+            if (Armour.SPIRIT && !blown[i]) {
+                if (stream[i]) {
+                    continue;
+                }
+                shown = 1.4 * reveal(px[i], py[i], pz[i]);
+                if (shown <= 0.01) {
+                    continue;
+                }
+            }
             double share = Math.min(1, age[i] / life[i]);
             world(s, unit, px[i] + vx[i] * lead, py[i] + vy[i] * lead, pz[i] + vz[i] * lead, t1);
             double tvx = vx[i] * s.tc + vz[i] * s.ts, tvz = vz[i] * s.tc - vx[i] * s.ts;
@@ -1097,7 +1185,7 @@ final class GhostPart {
             }
             double grown = blown[i] ? 0.8 + 1.5 * share : kind == K_CREST ? 1.0 + 0.3 * share
                     : 0.55 + 0.85 * Math.min(1, share * 2.2);
-            double w = 0.65 * WIDE[kind] * (0.75 + 0.5 * aRnd[i]) * grown * (stream[i] ? 0.8 : 1) * unit;
+            double w = (Armour.SPIRIT ? 0.85 : 0.65) * WIDE[kind] * (0.75 + 0.5 * aRnd[i]) * grown * (stream[i] ? 0.8 : 1) * unit;
             double l = w * (stream[i] ? 2.5 + Math.min(9, speed * 0.6) : 1.7 + Math.min(4.5, speed * (blown[i] ? 0.09 : 0.26)));
             sx *= w / sl;
             sy *= w / sl;
@@ -1110,11 +1198,13 @@ final class GhostPart {
             double a = in * out * GLOW[kind] / 0.2 * (stream[i] ? 1.1 : 1) * (back[i] ? 0.075 : 0.055)
                     * (bright ? 1.6 : 1) * (kind == K_EYE || kind == K_BLADE || kind == K_BREATH ? 2.2 : 1) * level
                     * (1 + 0.4 * flash) * (kind == K_BLADE ? 1 + 1.5 * cHits : 1);
-            if (kind == K_HELM && aLoc[i * 3 + 2] < -3.5) {
+            if (Armour.SPIRIT && (kind == K_HELM || kind == K_PLUME)) {
+                a *= 1.7;
+            } else if (kind == K_HELM && aLoc[i * 3 + 2] < -3.5) {
                 a *= 0.35;
             }
             if (!blown[i]) {
-                a *= Stage.smooth((py[i] - (s.levelPx - 5.0)) / 5.5);
+                a *= shown * Stage.smooth((py[i] - (s.levelPx - 5.0)) / 5.5);
             }
             if (blown[i]) {
                 a = in * Stage.ipow(1 - share, 3) * GLOW[kind] / 0.2 * 0.2 * level;
@@ -1131,6 +1221,9 @@ final class GhostPart {
             int erosion = (int) Math.min(15, (0.05 + 0.5 * Math.pow(share, 1.4)) * 16);
             Quads to = kind == K_EYE || kind == K_BLADE || kind == K_BREATH ? topQ : back[i] ? backQ : frontQ;
             to.quad(t1[0], t1[1], t1[2], sx, sy, sz, dx, dy, dz, 0, erosion, Stage.argb(rgb, Math.min(1, a)));
+        }
+        if (Armour.SPIRIT && !Armour.GLASS && !burst) {
+            crown(s, unit, level);
         }
         if (backQ.n > 0) {
             s.d.quads(NOISE, backQ.xyz, backQ.uv, backQ.col, backQ.n, FIRE_BACK);
@@ -1282,7 +1375,7 @@ final class GhostPart {
             }
             double y = fPos[i * 3 + 1];
             double a = rim * level * 0.15 * (kind == K_CREST || kind == K_PLUME ? 1.8 : kind == K_HAND || kind == K_ARM ? 1.3 : 1)
-                    * Stage.smooth((y - (s.levelPx - 5.0)) / 5.5);
+                    * Stage.smooth((y - (s.levelPx - 5.0)) / 5.5) * reveal(fPos[i * 3], y, fPos[i * 3 + 2]);
             if (a < 0.004) {
                 continue;
             }

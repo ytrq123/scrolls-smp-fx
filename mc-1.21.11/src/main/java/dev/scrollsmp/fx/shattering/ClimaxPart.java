@@ -1,11 +1,8 @@
 package dev.scrollsmp.fx.shattering;
 
-import dev.scrollsmp.fx.render.FxBlend;
-import dev.scrollsmp.fx.render.FxDepth;
 import dev.scrollsmp.fx.render.FxDraw;
 import dev.scrollsmp.fx.render.FxStyle;
 import dev.scrollsmp.fx.render.FxTex;
-import java.util.Arrays;
 import java.util.Random;
 
 final class ClimaxPart {
@@ -185,43 +182,103 @@ final class ClimaxPart {
         return ageSeconds <= 0 ? 0 : Math.pow(ageSeconds / WAVE_REACH, 0.8);
     }
 
+    private final double[] core = new double[3], from = new double[3];
+
     double shatter(Stage s, GiantPart giant) {
         Phases p = s.p;
         double age = (s.t - p.shatter) / 20.0;
         if (age < 0 || age > 7 || !giant.hasBreak) {
             return 0;
         }
-        double[] at = giant.breakAt;
+        double grow = giant.grow();
+        s.figure(0, 24, 0, grow, core);
+        double[] at = core;
         double far = s.fromCam(at[0], at[1], at[2]);
         double burst = Math.exp(-age * 2.0);
+        double snap = Math.exp(-age * 4.5);
         FxStyle st = FxStyle.GLOW.layer(-52);
         if (age < 3) {
-            double size = far * (0.16 + 0.5 * Stage.smooth(age / 0.22));
+            double size = far * (0.14 + 0.36 * Stage.smooth(age / 0.12));
             s.d.billboard(FxTex.GLOW_CORE, at[0], at[1], at[2], (float) size, (float) size, 0,
-                    Stage.argb(0xFFF6DC, burst), st.intensity(2.4f));
-            s.d.billboard(FxTex.GLOW_SOFT, at[0], at[1], at[2], (float) size * 3.2f, (float) size * 3.2f, 0,
-                    Stage.argb(JADE, 0.85 * burst), st);
-            s.d.billboard(FLARE, at[0], at[1], at[2], (float) (far * 3.4), (float) (far * 0.06), 0,
-                    Stage.argb(PALE, 0.95 * burst), st.intensity(1.6f));
-            s.d.billboard(FLARE, at[0], at[1], at[2], (float) (far * 0.05), (float) (far * 1.4), 0,
-                    Stage.argb(PALE, 0.45 * burst), st);
-            double star = Math.exp(-age * 1.6);
-            s.d.billboardMirrored(STAR, at[0], at[1], at[2], (float) (far * (0.5 + 0.5 * Stage.smooth(age / 0.4))),
-                    (float) (far * (0.5 + 0.5 * Stage.smooth(age / 0.4))), (float) (age * 0.15),
-                    Stage.argb(0xFFFFFF, star), st.intensity(1.5f), false);
+                    Stage.argb(0xFFF6DC, snap), st.intensity(2.6f));
+            s.d.billboard(FxTex.GLOW_SOFT, at[0], at[1], at[2], (float) size * 2.6f, (float) size * 2.6f, 0,
+                    Stage.argb(JADE, 0.7 * Math.exp(-age * 3.0)), st);
+            s.d.billboard(FLARE, at[0], at[1], at[2], (float) (far * 3.4), (float) (far * 0.05), 0,
+                    Stage.argb(PALE, 0.8 * snap), st.intensity(1.6f));
             s.d.glowPoint(at[0], at[1], at[2], 14f, Stage.argb(WHITE, burst));
         }
-        double share = waveShare(age);
-        if (share > 0 && share < 0.985) {
-            double half = far * Math.tan(Math.asin(share));
-            double level = (1 - Math.pow(share, 6)) * Math.min(1, age * 10) * s.master;
-            s.d.billboardMirrored(SHOCK, at[0], at[1], at[2], (float) half, (float) half, (float) (age * 0.2),
-                    Stage.argb(PALE, 0.95 * level), st.intensity(1.3f), true);
-            s.d.billboardMirrored(SHOCK, at[0], at[1], at[2], (float) half * 1.04f, (float) half * 1.04f, (float) (-age * 0.15),
-                    Stage.argb(JADE, 0.5 * level), st, true);
-        }
+        ring(s, at, far, age);
+        flames(s, grow, age, far);
         shards(s, giant, age);
         return burst;
+    }
+
+    private final double[] ringPts = new double[65 * 3];
+    private final float[] ringW = new float[65];
+    private final int[] ringC = new int[65];
+
+    private void ring(Stage s, double[] at, double far, double age) {
+        double life = 2.4;
+        if (age <= 0 || age >= life) {
+            return;
+        }
+        double vx = at[0] - s.camX, vy = at[1] - s.camY, vz = at[2] - s.camZ;
+        double vl = Math.sqrt(vx * vx + vy * vy + vz * vz) + 1e-9;
+        vx /= vl;
+        vy /= vl;
+        vz /= vl;
+        double ux = -vz, uz = vx, ul = Math.hypot(ux, uz) + 1e-9;
+        ux /= ul;
+        uz /= ul;
+        double wx = vy * uz, wy = vz * ux - vx * uz, wz = -vy * ux;
+        double grow = 1 - Math.pow(1 - age / life, 2.6);
+        double radius = far * (0.08 + 1.9 * grow);
+        double level = Stage.smooth(age / 0.06) * Math.pow(1 - age / life, 1.3) * s.master;
+        int rgb = Stage.mix(WHITE, PALE, Stage.clamp01(age / 0.5));
+        for (int pass = 0; pass < 2; pass++) {
+            double thick = radius * (pass == 0 ? 0.035 : 0.2) * (1 - 0.4 * grow);
+            for (int j = 0; j <= 64; j++) {
+                double th = Math.PI * 2 * j / 64;
+                double c = Math.cos(th), sn = Math.sin(th);
+                double wob = 1 + 0.025 * Math.sin(th * 5 + age * 3);
+                ringPts[j * 3] = at[0] + (ux * c + wx * sn) * radius * wob;
+                ringPts[j * 3 + 1] = at[1] + wy * sn * radius * wob;
+                ringPts[j * 3 + 2] = at[2] + (uz * c + wz * sn) * radius * wob;
+                ringW[j] = (float) thick;
+                ringC[j] = pass == 0 ? Stage.argb(rgb, 0.85 * level) : Stage.argb(JADE, 0.45 * level);
+            }
+            s.d.ribbon(FxTex.STREAK_SOFT, ringPts, 65, ringW, ringC, (float) (1 / (radius * 0.6)), 0,
+                    pass == 0 ? FxStyle.GLOW.layer(-52).intensity(1.6f) : FxStyle.GLOW.layer(-53).bloom(false));
+        }
+    }
+
+    private void flames(Stage s, double grow, double age, double far) {
+        int n = s.count(70);
+        FxStyle st = FxStyle.GLOW.layer(-51);
+        for (int i = 0; i < n; i++) {
+            double h1 = Stage.hash(i * 17 + 3), h2 = Stage.hash(i * 17 + 4), h3 = Stage.hash(i * 17 + 5), h4 = Stage.hash(i * 17 + 6);
+            double life = 1.8 + 1.6 * h4;
+            if (age > life) {
+                continue;
+            }
+            double ox = (h1 - 0.5) * 30, oy = 4 + 44 * h2, oz = (h3 - 0.5) * 10;
+            s.figure(ox, oy, oz, grow, from);
+            double dx = from[0] - core[0], dy = from[1] - core[1] + s.scale * 4, dz = from[2] - core[2];
+            double dl = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9;
+            double travel = s.scale * (14 + 30 * h4) * (1 - Math.exp(-age * 2.0));
+            double x = from[0] + dx / dl * travel, y = from[1] + dy / dl * travel + s.scale * 6 * age, z = from[2] + dz / dl * travel;
+            double size = s.scale * (7 + 7 * h1) * (1 + 0.9 * age);
+            double alpha = Stage.smooth(age / 0.06) * Math.pow(1 - age / life, 1.4) * s.master;
+            int rgb = age < 0.3 ? Stage.mix(WHITE, PALE, age / 0.3)
+                    : Stage.mix(Stage.mix(PALE, JADE, Stage.clamp01((age - 0.3) / 0.8)), 0x1C8A58, Stage.clamp01((age - 1.1) / 1.6));
+            s.d.billboard(FxTex.SMOKE, x, y, z, (float) size, (float) size, (float) (h2 * 6 + age * (h3 - 0.5) * 2),
+                    Stage.argb(rgb, 0.7 * alpha), st.intensity(1.4f));
+            double hot = Math.exp(-age * 1.6);
+            if (hot > 0.04) {
+                s.d.billboard(FxTex.GLOW_SOFT, x, y, z, (float) (size * 0.6), (float) (size * 0.6), 0,
+                        Stage.argb(PALE, 0.5 * alpha * hot), st);
+            }
+        }
     }
 
     private final double[] sp = new double[3], sp2 = new double[3];
@@ -353,13 +410,13 @@ final class ClimaxPart {
         return u < 0.5 ? 0.5 * (1 - Math.pow(1 - 2 * u, 1.6)) : 0.5 + 0.5 * Math.pow(2 * u - 1, 1.25);
     }
 
-    private static final FxTex NOISE = new FxTex("show/ghost_noise", true);
-    private static final FxStyle TRAIL_FIRE = new FxStyle(FxBlend.FIRE, FxDepth.TEST, 8, true, 1, 1, 1, 1);
-    private static final FxStyle TRAIL_SMOKE = new FxStyle(FxBlend.SMOKE, FxDepth.TEST, 6, false, 1, 1, 1, 1);
-    private static final int FIRE_SLOTS = 520, SMOKE_SLOTS = 420, SPARK_SLOTS = 1100;
-    private static final double FIRE_LEN = 0.09, SMOKE_LEN = 0.2, SPARK_LEN = 0.1;
-    private final FireQuads fire = new FireQuads(), smoke = new FireQuads();
-    private final double[] t0 = new double[3], t1 = new double[3], tan = new double[3], n1 = new double[3], n2 = new double[3];
+    private static final int TRAIL = 48;
+    private final double[] tp = new double[TRAIL * 3], side = new double[TRAIL * 3], arc = new double[TRAIL];
+    private final double[] profW = new double[TRAIL], profA = new double[TRAIL];
+    private final double[] lp = new double[3], t0 = new double[3];
+    private final double[] qXyz = new double[TRAIL * 12];
+    private final float[] qUv = new float[TRAIL * 8];
+    private final int[] qCol = new int[TRAIL * 4];
 
     void comets(Stage s, GiantPart giant, float[] bearings) {
         Phases p = s.p;
@@ -372,8 +429,6 @@ final class ClimaxPart {
         if (s.t > p.giantGone + 150) {
             s.d.flow(s.camX, s.camY, s.camZ, 0.25, s.at / 20.0);
         }
-        fire.n = 0;
-        smoke.n = 0;
         FxStyle st = FxStyle.GLOW.layer(10);
         double sec = s.at / 20.0;
         for (int k = 0; k < Math.min(3, bearings.length); k++) {
@@ -386,17 +441,18 @@ final class ClimaxPart {
             double e = ease(live);
             cometPath(s, giant, k, bearings[k], e, a);
             double level = u > 1.02 ? 0 : Math.min(1, (1.02 - u) / 0.06) * Math.min(1, u / 0.015 + 0.3);
-            double trailLevel = Math.min(1, u / 0.015 + 0.3) * Math.max(0, 1 - Math.max(0, u - 1) / 0.25);
+            double after = Math.max(0, u - 1) * p.comet / 20.0;
+            double hold = p.impactDelay / 20.0;
+            double trailLevel = Math.min(1, u / 0.015 + 0.3) * (1 - Stage.smooth((after - hold) / 0.8)) * s.master;
             cometLevel[k] = level;
             System.arraycopy(a, 0, cometAt[k], 0, 3);
             double dist = s.fromCam(a[0], a[1], a[2]);
             double head = Math.max(5.0, dist * 0.07);
             double flick = 0.82 + 0.1 * Math.sin(sec * 37 + k) + 0.08 * Math.sin(sec * 23.7 + 2 * k);
-            trail(s, giant, k, bearings[k], e, Math.max(0, u - 1) * p.comet / 20.0, sec, trailLevel, p);
+            trail(s, giant, k, bearings[k], e, u, sec, trailLevel);
             if (level <= 0.002) {
                 continue;
             }
-            cometPath(s, giant, k, bearings[k], Math.max(0, e - 0.004), b);
             crystals.lx = s.fx * -0.5;
             crystals.ly = 0.7;
             crystals.lz = s.fz * -0.5;
@@ -425,174 +481,134 @@ final class ClimaxPart {
                     Stage.argb(PALE, 0.5 * level * flick), st);
             s.d.glowPoint(a[0], a[1], a[2], 6f, Stage.argb(JADE, level));
         }
-        if (smoke.n > 0) {
-            s.d.quads(NOISE, smoke.xyz, smoke.uv, smoke.col, smoke.n, TRAIL_SMOKE);
-        }
-        if (fire.n > 0) {
-            s.d.quads(NOISE, fire.xyz, fire.uv, fire.col, fire.n, TRAIL_FIRE);
-        }
     }
 
-    private void trail(Stage s, GiantPart giant, int k, float bearing, double e, double extra, double sec, double level, Phases p) {
+    private void trail(Stage s, GiantPart giant, int k, float bearing, double e, double u, double sec, double level) {
         if (level <= 0.002) {
             return;
         }
-        double secs = p.comet / 20.0;
-        int from = (int) Math.floor(Math.max(0, e - SMOKE_LEN) * SMOKE_SLOTS), to = (int) Math.floor(e * SMOKE_SLOTS);
-        for (int m = from; m <= to; m++) {
-            double um = m / (double) SMOKE_SLOTS;
-            double age = (e - um) * secs * 1.6 + extra;
-            double life = 2.6 + 1.4 * Stage.hash(k * 7000 + m);
-            if (age < 0 || age > life) {
-                continue;
-            }
-            particle(s, giant, k, bearing, um, m, age, false);
-            double share = age / life;
-            double h = Stage.hash(k * 9000 + m);
-            double size = Math.max(3.0, s.fromCam(t1[0], t1[1], t1[2]) * 0.05) * (1 + 2.6 * Math.sqrt(share)) * (0.8 + 0.4 * h);
-            double alpha = level * Stage.smooth(age / 0.25) * Math.pow(1 - share, 1.5) * 0.5;
-            int rgb = Stage.mix(0x2E5E4E, 0x0C1A15, Stage.clamp01(share * 1.3));
-            billboardQuad(s, smoke, t1, size, size, sec * 0.2 + h * 6, 0, (int) Math.min(14, 2 + share * 12), Stage.argb(rgb, alpha));
+        landing(s, bearing, lp);
+        double dist = s.fromCam(a[0], a[1], a[2]);
+        double straight = Stage.smooth((u - 0.86) / 0.14);
+        double flying = Math.max(40, dist * 0.9);
+        double pillar = s.fromCam(lp[0], lp[1], lp[2]) * 1.5;
+        double len = flying + (pillar - flying) * straight * straight;
+        cometPath(s, giant, k, bearing, Math.max(0, e - 0.002), t0);
+        double step = Math.sqrt(Stage.sq(a[0] - t0[0]) + Stage.sq(a[1] - t0[1]) + Stage.sq(a[2] - t0[2])) / 0.002 + 1e-6;
+        double reach = Math.min(1, e * step / flying);
+        for (int i = 0; i < TRAIL; i++) {
+            double x = i / (TRAIL - 1.0);
+            double back = len * x;
+            double ei = Math.max(0, e - flying * reach * x / step);
+            cometPath(s, giant, k, bearing, ei, t0);
+            double pull = straight * Stage.smooth(Math.min(1, x / 0.15 + straight));
+            tp[i * 3] = t0[0] + (a[0] - t0[0]) * pull;
+            tp[i * 3 + 1] = t0[1] + (a[1] + back - t0[1]) * pull;
+            tp[i * 3 + 2] = t0[2] + (a[2] - t0[2]) * pull;
+            double taper = Math.pow(1 - x, 0.7);
+            profW[i] = taper + (1 - taper) * straight;
+            double fall = Math.pow(1 - x, 1.6);
+            profA[i] = (fall + ((1 - x) - fall) * straight) * Math.min(1, x * 40 + 0.4);
         }
-        from = (int) Math.floor(Math.max(0, e - FIRE_LEN) * FIRE_SLOTS);
-        to = (int) Math.floor(e * FIRE_SLOTS);
-        for (int m = from; m <= to; m++) {
-            double um = m / (double) FIRE_SLOTS;
-            double age = (e - um) * secs * 1.6 + extra;
-            double life = 0.7 + 0.6 * Stage.hash(k * 5000 + m);
-            if (age < 0 || age > life) {
+        sides(s);
+        double w = dist * (0.05 + 0.03 * (1 - straight)) * (0.86 + 0.1 * Math.sin(sec * 3.1 + k) + 0.16 * (ImpactPart.jitter(s.at, k + 5, 1) - 0.5));
+        double flicker = 0.68 + 0.32 * ImpactPart.jitter(s.at, k + 5, 0);
+        double jit2 = ImpactPart.jitter(s.at, k + 5, 1);
+        double pulse = ImpactPart.pulse(sec, k + 5) * flicker;
+        FxStyle st = FxStyle.GLOW.layer(8);
+        strip(s, FxTex.HAZE, w * 5.0, JADE, JADE, 0.42 * level * (0.75 + 0.25 * pulse), 1 / (dist * 0.4), -sec * 0.05, st.bloom(false));
+        strip(s, FxTex.HAZE, w * 2.3, JADE, JADE, 0.9 * level * pulse, 1 / (dist * 0.5), 0, st.intensity(1.4f));
+        for (int c = 0; c < ImpactPart.CORE.length; c++) {
+            double weight = ImpactPart.look(s.at, k + 5, c);
+            if (weight <= 0.01) {
                 continue;
             }
-            particle(s, giant, k, bearing, um, m, age, true);
-            double share = age / life;
-            double h = Stage.hash(k * 6000 + m);
-            double d = s.fromCam(t1[0], t1[1], t1[2]);
-            double w = Math.max(2.5, d * 0.035) * (0.9 + 1.6 * share) * (0.7 + 0.6 * h);
-            double flick = 0.75 + 0.25 * Math.sin(sec * 31 + m * 1.7);
-            double alpha = level * Stage.smooth(age / 0.06) * (1 - Stage.smooth((share - 0.35) / 0.65)) * flick;
-            int rgb = share < 0.1 ? Stage.mix(PALE, 0x7DFFC8, share / 0.1)
-                    : share < 0.45 ? Stage.mix(0x7DFFC8, 0x22C47E, (share - 0.1) / 0.35) : Stage.mix(0x22C47E, 0x0A5A38, (share - 0.45) / 0.55);
-            flameQuad(s, t1, tan, w, w * (1.8 + 1.4 * (1 - share)), (int) Math.min(15, 2 + share * 13), Stage.argb(rgb, Math.min(1, 0.34 * alpha)));
+            strip(s, ImpactPart.CORE[c], w * ImpactPart.CORE_W[c] * (0.9 + 0.2 * jit2), PALE, JADE,
+                    ImpactPart.CORE_A[c] * weight * level * pulse, 1 / (dist * ImpactPart.CORE_REP[c]),
+                    -sec * ImpactPart.CORE_SPEED[c] * 3 + k + c, st.intensity(1.3f));
         }
-        from = (int) Math.floor(Math.max(0, e - SPARK_LEN) * SPARK_SLOTS);
-        to = (int) Math.floor(e * SPARK_SLOTS);
-        FxStyle st = FxStyle.GLOW.layer(11);
-        for (int m = from; m <= to; m++) {
-            double um = m / (double) SPARK_SLOTS;
-            double age = (e - um) * secs * 1.6 + extra;
-            double life = 0.5 + 0.9 * Stage.hash(k * 3000 + m);
-            if (age < 0 || age > life) {
-                continue;
-            }
-            cometPath(s, giant, k, bearing, um, t0);
-            double h1 = Stage.hash(k * 3100 + m), h2 = Stage.hash(k * 3200 + m), h3 = Stage.hash(k * 3300 + m);
-            double d = s.fromCam(t0[0], t0[1], t0[2]);
-            double speed = Math.max(4, d * 0.06) * (0.5 + h3);
-            double x = t0[0] + (h1 - 0.5) * 2 * speed * age, y = t0[1] + (h2 - 0.3) * speed * age - 9.8 * age * age,
-                    z = t0[2] + (h3 - 0.5) * 2 * speed * age;
-            double f = (1 - age / life) * level * (0.6 + 0.4 * Math.sin(s.at * 2.3 + m));
-            double size = Math.max(0.6, d * 0.008) * (0.6 + h2);
-            s.d.billboard(FxTex.GLOW_CORE, x, y, z, (float) size, (float) size, 0, Stage.argb(h1 > 0.65 ? WHITE : JADE, f), st);
+        strip(s, FxTex.HAZE, w * (0.9 + 0.35 * ImpactPart.jitter(s.at, k + 5, 0)), WHITE, PALE, 0.95 * level * flicker,
+                1 / (dist * 0.25), 0, st.intensity(2.0f));
+        FxStyle sp = FxStyle.GLOW.layer(9);
+        int sparks = s.count(36);
+        for (int i = 0; i < sparks; i++) {
+            double h1 = Stage.hash(k * 4100 + i), h2 = Stage.hash(k * 4100 + i + 500), h3 = Stage.hash(k * 4100 + i + 900);
+            double ph = (sec * (0.7 + 0.9 * h1) + h2) % 1.0;
+            int at = (int) Math.min(TRAIL - 1, (h3 * 0.7 + 0.3 * ph) * (TRAIL - 1));
+            double ang = h1 * Math.PI * 2 + sec * (1.5 + h2) + ph * 4;
+            double rad = w * (0.8 + 2.2 * ph) * (0.6 + 0.8 * h2);
+            double ox = Math.cos(ang) * rad, oz = Math.sin(ang) * rad, oy = Math.sin(ang * 1.3 + h3 * 5) * rad * 0.6;
+            double size = dist * (0.0035 + 0.004 * h3) * (0.7 + 0.5 * Math.sin(s.at * 1.3 + i));
+            double f = level * profA[at] * Math.sin(ph * Math.PI) * (0.55 + 0.4 * Math.sin(s.at * 0.9 + i * 1.7));
+            s.d.billboard(FxTex.GLOW_CORE, tp[at * 3] + ox, tp[at * 3 + 1] + oy, tp[at * 3 + 2] + oz, (float) size, (float) size, 0,
+                    Stage.argb(h1 > 0.7 ? WHITE : PALE, f), sp);
         }
     }
 
-    private void particle(Stage s, GiantPart giant, int k, float bearing, double um, int m, double age, boolean flame) {
-        cometPath(s, giant, k, bearing, um, t1);
-        cometPath(s, giant, k, bearing, Math.max(0, um - 0.003), t0);
-        tan[0] = t1[0] - t0[0];
-        tan[1] = t1[1] - t0[1];
-        tan[2] = t1[2] - t0[2];
-        double tl = Math.sqrt(tan[0] * tan[0] + tan[1] * tan[1] + tan[2] * tan[2]) + 1e-9;
-        tan[0] /= tl;
-        tan[1] /= tl;
-        tan[2] /= tl;
-        n1[0] = -tan[2];
-        n1[1] = 0;
-        n1[2] = tan[0];
-        double nl = Math.hypot(n1[0], n1[2]) + 1e-9;
-        n1[0] /= nl;
-        n1[2] /= nl;
-        n2[0] = tan[1] * n1[2] - tan[2] * n1[1];
-        n2[1] = tan[2] * n1[0] - tan[0] * n1[2];
-        n2[2] = tan[0] * n1[1] - tan[1] * n1[0];
-        double d = s.fromCam(t1[0], t1[1], t1[2]);
-        double base = Math.max(2.0, d * 0.03);
-        double spread = base * (flame ? 2.2 : 2.6) * Math.pow(age, 0.7);
-        double ang = m * 2.39996 + age * (flame ? 7 : 2.5) * (k % 2 == 0 ? 1 : -1);
-        double r = spread * (0.5 + 0.5 * Stage.hash(k * 777 + m));
-        t1[0] += (Math.cos(ang) * n1[0] + Math.sin(ang) * n2[0]) * r;
-        t1[1] += (Math.cos(ang) * n1[1] + Math.sin(ang) * n2[1]) * r + (flame ? 2.0 : 3.5) * age;
-        t1[2] += (Math.cos(ang) * n1[2] + Math.sin(ang) * n2[2]) * r;
+    private void sides(Stage s) {
+        arc[0] = 0;
+        for (int i = 0; i < TRAIL; i++) {
+            int lo = Math.max(0, i - 1), hi = Math.min(TRAIL - 1, i + 1);
+            double tx = tp[hi * 3] - tp[lo * 3], ty = tp[hi * 3 + 1] - tp[lo * 3 + 1], tz = tp[hi * 3 + 2] - tp[lo * 3 + 2];
+            double px = tp[i * 3] - s.camX, py = tp[i * 3 + 1] - s.camY, pz = tp[i * 3 + 2] - s.camZ;
+            double sx = ty * pz - tz * py, sy = tz * px - tx * pz, sz = tx * py - ty * px;
+            double l = Math.sqrt(sx * sx + sy * sy + sz * sz);
+            if (l < 1e-9) {
+                if (i > 0) {
+                    sx = side[(i - 1) * 3];
+                    sy = side[(i - 1) * 3 + 1];
+                    sz = side[(i - 1) * 3 + 2];
+                } else {
+                    sx = s.rx;
+                    sy = 0;
+                    sz = s.rz;
+                }
+                l = Math.sqrt(sx * sx + sy * sy + sz * sz) + 1e-9;
+            }
+            sx /= l;
+            sy /= l;
+            sz /= l;
+            if (i > 0 && sx * side[(i - 1) * 3] + sy * side[(i - 1) * 3 + 1] + sz * side[(i - 1) * 3 + 2] < 0) {
+                sx = -sx;
+                sy = -sy;
+                sz = -sz;
+            }
+            side[i * 3] = sx;
+            side[i * 3 + 1] = sy;
+            side[i * 3 + 2] = sz;
+            if (i > 0) {
+                arc[i] = arc[i - 1] + Math.sqrt(Stage.sq(tp[i * 3] - tp[(i - 1) * 3]) + Stage.sq(tp[i * 3 + 1] - tp[(i - 1) * 3 + 1])
+                        + Stage.sq(tp[i * 3 + 2] - tp[(i - 1) * 3 + 2]));
+            }
+        }
     }
 
-    private void billboardQuad(Stage s, FireQuads q, double[] at, double w, double h, double rot, int kind, int erosion, int argb) {
-        double ex = at[0] - s.camX, ey = at[1] - s.camY, ez = at[2] - s.camZ;
-        double rl = Math.sqrt(ex * ex + ez * ez) + 1e-9;
-        double rx = -ez / rl, rz = ex / rl;
-        double el = Math.sqrt(ex * ex + ey * ey + ez * ez) + 1e-9;
-        double ux = (ey * rz) / el, uy = (ez * rx - ex * rz) / el, uz = (-ey * rx) / el;
-        double c = Math.cos(rot), sn = Math.sin(rot);
-        double ax = rx * c + ux * sn, ay = uy * sn, az = rz * c + uz * sn;
-        double bx = -rx * sn + ux * c, by = uy * c, bz = -rz * sn + uz * c;
-        q.quad(at[0], at[1], at[2], ax * w, ay * w, az * w, bx * h, by * h, bz * h, kind, erosion, argb);
-    }
-
-    private void flameQuad(Stage s, double[] at, double[] dir, double w, double len, int erosion, int argb) {
-        double dx = -dir[0], dy = -dir[1] + 0.35, dz = -dir[2];
-        double dl = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9;
-        dx /= dl;
-        dy /= dl;
-        dz /= dl;
-        double ex = at[0] - s.camX, ey = at[1] - s.camY, ez = at[2] - s.camZ;
-        double sx = dy * ez - dz * ey, sy = dz * ex - dx * ez, sz = dx * ey - dy * ex;
-        double sl = Math.sqrt(sx * sx + sy * sy + sz * sz);
-        if (sl < 1e-6) {
+    private void strip(Stage s, FxTex tex, double width, int rgb, int tailRgb, double alpha, double vPerBlock, double vOffset, FxStyle style) {
+        if (alpha <= 0.003) {
             return;
         }
-        fire.quad(at[0] + dx * len * 0.5, at[1] + dy * len * 0.5, at[2] + dz * len * 0.5, sx * w / sl, sy * w / sl, sz * w / sl,
-                dx * len * 0.5, dy * len * 0.5, dz * len * 0.5, 0, erosion, argb);
-    }
-
-    static final class FireQuads {
-        double[] xyz = new double[512 * 12];
-        float[] uv = new float[512 * 8];
-        int[] col = new int[512 * 4];
-        int n;
-
-        void quad(double x, double y, double z, double sx, double sy, double sz, double dx, double dy, double dz, int kind,
-                  int erosion, int argb) {
-            if (col.length < (n + 1) * 4) {
-                int m = col.length * 2;
-                xyz = Arrays.copyOf(xyz, m * 3);
-                uv = Arrays.copyOf(uv, m * 2);
-                col = Arrays.copyOf(col, m);
+        int q = 0;
+        for (int i = 0; i < TRAIL - 1; i++) {
+            if (profA[i] <= 0.002 && profA[i + 1] <= 0.002) {
+                continue;
             }
-            int o = n * 12;
-            xyz[o] = x - sx - dx;
-            xyz[o + 1] = y - sy - dy;
-            xyz[o + 2] = z - sz - dz;
-            xyz[o + 3] = x + sx - dx;
-            xyz[o + 4] = y + sy - dy;
-            xyz[o + 5] = z + sz - dz;
-            xyz[o + 6] = x + sx + dx;
-            xyz[o + 7] = y + sy + dy;
-            xyz[o + 8] = z + sz + dz;
-            xyz[o + 9] = x - sx + dx;
-            xyz[o + 10] = y - sy + dy;
-            xyz[o + 11] = z - sz + dz;
-            float u0 = kind + 0.02f, u1 = kind + 0.98f, v0 = erosion + 0.02f, v1 = erosion + 0.98f;
-            int u = n * 8;
-            uv[u] = u0;
-            uv[u + 1] = v0;
-            uv[u + 2] = u1;
-            uv[u + 3] = v0;
-            uv[u + 4] = u1;
-            uv[u + 5] = v1;
-            uv[u + 6] = u0;
-            uv[u + 7] = v1;
-            int c = n * 4;
-            col[c] = col[c + 1] = col[c + 2] = col[c + 3] = argb;
-            n++;
+            for (int c = 0; c < 4; c++) {
+                int j = i + (c == 1 || c == 2 ? 1 : 0);
+                double sgn = c == 2 || c == 3 ? 1 : -1;
+                double half = width * 0.5 * profW[j] * sgn;
+                int idx = q * 4 + c;
+                qXyz[idx * 3] = tp[j * 3] + side[j * 3] * half;
+                qXyz[idx * 3 + 1] = tp[j * 3 + 1] + side[j * 3 + 1] * half;
+                qXyz[idx * 3 + 2] = tp[j * 3 + 2] + side[j * 3 + 2] * half;
+                qUv[idx * 2] = sgn > 0 ? 1f : 0f;
+                qUv[idx * 2 + 1] = (float) (vOffset + arc[j] * vPerBlock);
+                double x = j / (TRAIL - 1.0);
+                qCol[idx] = Stage.argb(Stage.mix(rgb, tailRgb, x), Math.min(1, alpha * profA[j]));
+            }
+            q++;
+        }
+        if (q > 0) {
+            s.d.quads(tex, qXyz, qUv, qCol, q, style);
         }
     }
 }

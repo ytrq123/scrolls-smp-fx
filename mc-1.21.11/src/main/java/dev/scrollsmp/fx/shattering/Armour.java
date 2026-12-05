@@ -9,7 +9,9 @@ import java.util.Arrays;
 import java.util.List;
 
 final class Armour {
-    static final int LACQUER = 0, EDGE = 1, CRYSTAL = 2, CORE = 3, CRACK = 4, GAP = 5, SHEEN = 6, INNER = 7, BONE = 8;
+    static final int LACQUER = 0, EDGE = 1, CRYSTAL = 2, CORE = 3, CRACK = 4, GAP = 5, SHEEN = 6, INNER = 7, BONE = 8, FLAME = 9;
+    static final boolean SPIRIT = true;
+    static final boolean GLASS = true;
     static final int JADE = 0x3DFFA8, PALE = 0xCFFFEA, WHITE = 0xF4FFFA, DEEP = 0x0B6E48;
 
     static final class Piece {
@@ -102,15 +104,49 @@ final class Armour {
 
     private static final double CHEST_RX = 9.3, CHEST_RZ = 5.1, CHEST_Y = 5.7, CHEST_Z = -0.2, PLATE = 0.7;
 
+    private void spirit() {
+        int head = BlockyGiant.HEAD, chest = BlockyGiant.CHEST;
+        Piece eyes = piece(head, 0.0, 0.05, 1.4);
+        for (int side = -1; side <= 1; side += 2) {
+            box(eyes, side * 2.3, 6.0, -6.3, 1.7, 0.5, 0.15, 0, -side * 10, side * 22, 0.05, 1, CRACK);
+        }
+        Piece heart = piece(chest, 0.2, 0.2, 0.6);
+        box(heart, 0, 6.3, -4.7, 2.2, 2.9, 0.35, 0, 0, 45, 0.1, 1, CORE);
+        box(heart, 0, 6.3, -4.95, 1.2, 1.7, 0.3, 0, 0, 45, 0.1, 1, CRACK);
+        for (int side = -1; side <= 1; side += 2) {
+            int upper = side > 0 ? BlockyGiant.R_ARM : BlockyGiant.L_ARM;
+            int fore = side > 0 ? BlockyGiant.R_FORE : BlockyGiant.L_FORE;
+            Piece fist = piece(fore, 0.48, 0.25, 1.0);
+            fist.rigid = true;
+            box(fist, 0, -6.9, 0, 3.0, 1.7, 3.2, 0, 0, 0, 0.7, 1, FLAME);
+            box(fist, 0, -6.0, -2.6, 2.8, 0.7, 1.0, 20, 0, 0, 0.25, 1, FLAME);
+            for (int f = 0; f < 4; f++) {
+                box(fist, -2.1 + 1.4 * f, -7.1, -3.3, 0.58, 1.25, 0.6, 0, 0, 0, 0.18, 0.9, FLAME);
+            }
+            box(fist, side * 3.1, -6.7, -1.1, 0.55, 1.1, 1.2, 0, 0, 0, 0.18, 0.9, FLAME);
+        }
+    }
+
     private void build() {
+        if (SPIRIT && !GLASS) {
+            spirit();
+            return;
+        }
         helmet();
         mask();
-        horns();
+        if (GLASS) {
+            crest();
+        } else {
+            horns();
+        }
         cuirass();
         skirt();
         for (int side = -1; side <= 1; side += 2) {
             shoulder(side);
             arm(side);
+        }
+        if (GLASS) {
+            return;
         }
         Piece saya = piece(BlockyGiant.SAYA, 0.84, 0.1, 0.9);
         box(saya, 0, 21.9, 1.3, 2.1, 21.9, 2.7, 0, 0, 0, 0.5, 0.8, LACQUER);
@@ -151,6 +187,13 @@ final class Armour {
         }
     }
 
+    private void crest() {
+        Piece blade = piece(BlockyGiant.HEAD, 0.40, 0.22, 1.6);
+        box(blade, 0, 10.6, -6.1, 1.9, 0.9, 0.8, 0, 0, 0, 0.3, 1, CRYSTAL);
+        box(blade, 0, 17.4, -6.0, 1.45, 6.6, 0.42, -5, 0, 0, 0.16, 0.1, CRYSTAL);
+        box(blade, 0, 13.0, -6.35, 0.5, 2.6, 0.2, -5, 0, 0, 0.08, 0.6, CRACK);
+    }
+
     private void mask() {
         int head = BlockyGiant.HEAD;
         Piece eyes = piece(head, 0.0, 0.05, 1.4);
@@ -160,7 +203,14 @@ final class Armour {
         Piece face = piece(head, 0.12, 0.14, 0.7);
         arc(face, 0, 4.7, -0.5, 4.8, 5.5, -74, 74, 5, 3.6, PLATE, -3, LACQUER);
         box(face, 0, 4.75, -6.8, 0.75, 1.15, 0.8, -14, 0, 0, 0.22, 0.55, LACQUER);
-        box(face, 0, 1.95, -6.05, 2.3, 1.0, 0.15, 0, 0, 0, 0.05, 1, INNER);
+        if (GLASS) {
+            box(face, 0, 2.05, -6.25, 3.0, 1.55, 0.4, 4, 0, 0, 0.3, 0.8, LACQUER);
+            for (int k = 0; k < 3; k++) {
+                box(face, 0, 2.95 - 0.75 * k, -6.7, 2.5 - 0.35 * k, 0.14, 0.2, 4, 0, 0, 0.05, 1, SHEEN);
+            }
+        } else {
+            box(face, 0, 1.95, -6.05, 2.3, 1.0, 0.15, 0, 0, 0, 0.05, 1, INNER);
+        }
         box(face, 0, 3.4, -6.6, 2.1, 0.32, 0.5, -6, 0, 0, 0.14, 1, LACQUER);
         for (int side = -1; side <= 1; side += 2) {
             box(face, side * 3.1, 2.5, -5.95, 1.05, 0.8, 0.15, 0, -side * 16, side * 24, 0.05, 1, INNER);
@@ -168,7 +218,7 @@ final class Armour {
             box(face, side * 3.9, 4.6, -5.3, 0.5, 1.2, 0.5, 0, -side * 34, side * 14, 0.18, 0.9, LACQUER);
             box(face, side * 1.3, 4.4, -6.5, 0.2, 0.9, 0.3, 0, 0, -side * 28, 0.08, 1, LACQUER);
         }
-        for (int k = 0; k < 8; k++) {
+        for (int k = 0; k < (GLASS ? 0 : 8); k++) {
             double x = -2.8 + 0.8 * k, fang = Math.abs(Math.abs(x) - 2.0) < 0.1 ? 1 : 0;
             box(face, x, 2.72 + 0.085 * x * x - 0.3 * fang, -6.5 - 0.1 * fang, 0.3 + 0.12 * fang, 0.42 + 0.5 * fang,
                     0.26 + 0.1 * fang, 0, 0, 180, 0.1, 0.25, BONE);
@@ -181,13 +231,15 @@ final class Armour {
         box(brows, 0, 8.15, -6.75, 0.5, 0.75, 0.3, 0, 0, 45, 0.15, 1, CRYSTAL);
         Piece jaw = piece(head, 0.16, 0.14, 1.1);
         box(jaw, 0, 0.4, -5.7, 2.9, 0.6, 0.9, 12, 0, 0, 0.3, 0.75, LACQUER);
-        for (int k = 0; k < 6; k++) {
+        for (int k = 0; k < (GLASS ? 0 : 6); k++) {
             double x = -2.0 + 0.8 * k;
             box(jaw, x, 1.2 + 0.1 * x * x, -6.4, 0.28, 0.36, 0.25, 0, 0, 0, 0.1, 0.3, BONE);
         }
         for (int side = -1; side <= 1; side += 2) {
             box(jaw, side * 3.7, 1.3, -4.9, 0.6, 1.3, 1.3, 0, -side * 40, side * 20, 0.25, 0.9, LACQUER);
-            box(jaw, side * 3.0, 2.1, -6.45, 0.48, 1.25, 0.45, 0, 0, -side * 10, 0.16, 0.12, BONE);
+            if (!GLASS) {
+                box(jaw, side * 3.0, 2.1, -6.45, 0.48, 1.25, 0.45, 0, 0, -side * 10, 0.16, 0.12, BONE);
+            }
         }
     }
 
@@ -583,6 +635,9 @@ final class Armour {
             }
             double cool = Stage.smooth((form - p.formFrom - p.formLen * 0.5) / 0.1);
             double alpha = Stage.smooth(grown / 0.8) * p.fade * (p.hilt ? sheathed : 1);
+            if (SPIRIT && burstAge >= 0) {
+                alpha *= Math.exp(-burstAge / 0.18);
+            }
             if (alpha <= 0.003) {
                 continue;
             }
@@ -721,6 +776,16 @@ final class Armour {
         double white = flash * (0.012 + 0.04 * ndv);
         switch (material) {
             case LACQUER, SHEEN -> {
+                if (GLASS) {
+                    double fres = edge * edge;
+                    double k = 0.26 + 0.5 * fres + (material == SHEEN ? 0.26 : 0) + 0.22 * glow
+                            + 0.05 * Math.sin(sec * 2.1 + q * 0.7) + 0.1 * Math.max(0, n[1]);
+                    r = 0.1 * k + 0.4 * Math.max(0, k - 0.8);
+                    g = 0.94 * k;
+                    b = 0.6 * k + 0.25 * Math.max(0, k - 0.8);
+                    a = alpha * (material == SHEEN ? 0.9 : 0.46 + 0.42 * fres);
+                    break;
+                }
                 double key = 0.085 + 0.17 * Math.max(0, n[1] * 0.45 + ndv * 0.55);
                 if (material == SHEEN) {
                     key += 0.13;
@@ -736,7 +801,7 @@ final class Armour {
                 b = key * 0.9 + rim * 0.66 + spec * 0.8 + under * 0.66;
             }
             case GAP -> {
-                double k = 0.24 + 0.12 * glow + 0.02 * Math.sin(sec * 1.6 + q * 0.21);
+                double k = (GLASS ? 0.75 : 0.24) + 0.12 * glow + (GLASS ? 0.12 : 0.02) * Math.sin(sec * 1.6 + q * 0.21);
                 r = 0.14 * k;
                 g = 0.86 * k;
                 b = 0.56 * k;
@@ -770,6 +835,14 @@ final class Armour {
                 g = 0.95 * k + glint;
                 b = 0.62 * k + glint * 0.9;
                 a = alpha * 0.94;
+            }
+            case FLAME -> {
+                double inner = ndv * ndv;
+                double lick = 0.5 + 0.5 * Math.sin(sec * 2.6 + q * 1.7 + bx * 0.6);
+                double k = 0.2 + 0.62 * inner + 0.12 * lick + 0.3 * glow;
+                r = 0.06 * k + 0.5 * Math.max(0, k - 0.8);
+                g = 0.9 * k + 0.25 * Math.max(0, k - 0.8);
+                b = 0.5 * k + 0.3 * Math.max(0, k - 0.8);
             }
             case CORE -> {
                 double k = 0.55 + 0.45 * glow + 0.12 * Math.sin(sec * 1.7);

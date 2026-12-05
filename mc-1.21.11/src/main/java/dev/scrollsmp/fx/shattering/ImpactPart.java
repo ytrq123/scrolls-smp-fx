@@ -10,6 +10,8 @@ final class ImpactPart {
     static final FxTex RING = FxTex.of("show/ring");
     static final FxTex FLARE = FxTex.of("show/flare");
     static final FxTex ROCKS = FxTex.pixel("show/rocks");
+    static final FxTex[] CORE = {ENERGY, FxTex.BEAM, ENERGY};
+    static final double[] CORE_W = {2.4, 1.6, 3.4}, CORE_A = {0.8, 0.85, 0.6}, CORE_REP = {0.18, 0.3, 0.07}, CORE_SPEED = {0.22, 0.5, 1.1};
 
     private final double[] a = new double[3];
     private final Crystals crystals = new Crystals();
@@ -93,26 +95,35 @@ final class ImpactPart {
             }
             double height = dist * 1.5;
             double sec = s.at / 20.0;
-            double flicker = 0.92 + 0.08 * Stage.hash((long) Math.floor(s.at / 2.0) * 13 + k);
-            double pulse = (0.8 + 0.12 * Math.sin(sec * 1.7 + k) + 0.08 * Math.sin(sec * 5.3 + 2 * k)) * flicker;
-            double w = dist * 0.06 * (0.92 + 0.08 * Math.sin(sec * 3.1 + k));
-            s.d.beam(FxTex.HAZE, fx, fy - dist * 0.02, fz, fx, fy + height, fz, (float) (w * 7), Stage.argb(JADE, 0.42 * stand),
+            double jit = jitter(s.at, k, 0), jit2 = jitter(s.at, k, 1);
+            double flicker = 0.68 + 0.32 * jit;
+            double pulse = pulse(sec, k) * flicker;
+            double w = dist * 0.05 * (0.86 + 0.1 * Math.sin(sec * 3.1 + k) + 0.16 * (jit2 - 0.5));
+            double base = fy - dist * 0.02;
+            s.d.beam(FxTex.HAZE, fx, base, fz, fx, fy + height, fz, (float) (w * 5.0), Stage.argb(JADE, 0.42 * stand * (0.75 + 0.25 * pulse)),
                     Stage.argb(JADE, 0), 12, (float) (1 / (dist * 0.4)), (float) (-sec * 0.05), st.bloom(false));
-            s.d.beam(FxTex.HAZE, fx, fy - dist * 0.02, fz, fx, fy + height, fz, (float) (w * 3.0), Stage.argb(JADE, 0.95 * stand * pulse),
+            s.d.beam(FxTex.HAZE, fx, base, fz, fx, fy + height, fz, (float) (w * 2.3), Stage.argb(JADE, 0.9 * stand * pulse),
                     Stage.argb(JADE, 0.05 * stand), 16, (float) (1 / (dist * 0.5)), 0, st.intensity(1.4f));
-            s.d.beam(ENERGY, fx, fy - dist * 0.02, fz, fx, fy + height, fz, (float) (w * 2.6), Stage.argb(PALE, 0.8 * stand * pulse),
-                    Stage.argb(JADE, 0), 16, (float) (1 / (dist * 0.18)), (float) (-sec * 0.22 + k), st.intensity(1.3f));
-            s.d.beam(FxTex.HAZE, fx, fy - dist * 0.02, fz, fx, fy + height * 0.9, fz, (float) (w * 1.3),
-                    Stage.argb(WHITE, 0.95 * stand), Stage.argb(PALE, 0.1 * stand), 12, (float) (1 / (dist * 0.25)), 0, st.intensity(2.0f));
-            s.d.billboardMirrored(FOOT, fx, fy + dist * 0.004, fz, (float) (dist * 0.3), (float) (dist * 0.15), 0,
-                    Stage.argb(0xFFFFFF, Math.min(1, stand * (0.8 + 0.6 * boom))), st.intensity(1.3f), false);
-            s.d.billboard(FxTex.GLOW_SOFT, fx, fy + dist * 0.01, fz, (float) (dist * 0.18), (float) (dist * 0.08), 0,
-                    Stage.argb(JADE, 0.75 * stand), st);
+            for (int c = 0; c < CORE.length; c++) {
+                double weight = look(s.at, k, c);
+                if (weight <= 0.01) {
+                    continue;
+                }
+                s.d.beam(CORE[c], fx, base, fz, fx, fy + height, fz, (float) (w * CORE_W[c] * (0.9 + 0.2 * jit2)),
+                        Stage.argb(PALE, CORE_A[c] * weight * stand * pulse), Stage.argb(JADE, 0), 16,
+                        (float) (1 / (dist * CORE_REP[c])), (float) (-sec * CORE_SPEED[c] + k + c), st.intensity(1.3f));
+            }
+            s.d.beam(FxTex.HAZE, fx, base, fz, fx, fy + height * 0.9, fz, (float) (w * (0.9 + 0.35 * jit)),
+                    Stage.argb(WHITE, 0.95 * stand * flicker), Stage.argb(PALE, 0.1 * stand), 12, (float) (1 / (dist * 0.25)), 0, st.intensity(2.0f));
+            s.d.billboardMirrored(FOOT, fx, fy + dist * 0.004, fz, (float) (dist * 0.24), (float) (dist * 0.12), 0,
+                    Stage.argb(0xFFFFFF, Math.min(1, stand * (0.7 + 0.6 * boom) * flicker)), st.intensity(1.3f), false);
+            s.d.billboard(FxTex.GLOW_SOFT, fx, fy + dist * 0.01, fz, (float) (dist * 0.16), (float) (dist * 0.07), 0,
+                    Stage.argb(JADE, 0.7 * stand * pulse), st);
             double top = s.ay + 280;
-            s.d.billboard(FxTex.GLOW_SOFT, fx, top, fz, (float) (dist * 0.4), (float) (dist * 0.13), 0,
-                    Stage.argb(JADE, 0.45 * stand * pulse), FxStyle.GLOW.layer(-92));
-            alive(s, k, fx, fy, fz, dist, w, height, stand, sec);
-            int motes = s.count(18);
+            s.d.billboard(FxTex.GLOW_SOFT, fx, top, fz, (float) (dist * 0.3), (float) (dist * 0.1), 0,
+                    Stage.argb(JADE, 0.4 * stand * pulse), FxStyle.GLOW.layer(-92));
+            sparks(s, k, fx, fy, fz, dist, w, height, stand, sec);
+            int motes = s.count(10);
             for (int i = 0; i < motes; i++) {
                 double ph = (sec * (0.05 + 0.04 * Stage.hash(k * 100 + i)) + Stage.hash(k * 100 + i + 50)) % 1.0;
                 double ang = Stage.hash(k * 100 + i + 7) * Math.PI * 2 + sec * 0.4;
@@ -123,6 +134,23 @@ final class ImpactPart {
             }
             s.d.glowPoint(fx, fy + dist * 0.05, fz, 3f, Stage.argb(JADE, stand));
         }
+    }
+
+    static double jitter(double at, int k, int which) {
+        long slot = (long) Math.floor(at / 2.0);
+        return which == 0 ? Stage.hash(slot * 13 + k * 7) : Stage.hash(slot * 29 + k * 11 + 3);
+    }
+
+    static double pulse(double sec, int k) {
+        return 0.8 + 0.13 * Math.sin(sec * 2.3 + k) + 0.07 * Math.sin(sec * 7.1 + 2 * k);
+    }
+
+    static double look(double at, int k, int c) {
+        double cycle = at / 7.0 + k * 1.37;
+        long now = (long) Math.floor(cycle);
+        double blend = Stage.smooth((cycle - now) / 0.35);
+        int lookNow = (int) (Stage.hash(now * 17 + k) * CORE.length), lookWas = (int) (Stage.hash((now - 1) * 17 + k) * CORE.length);
+        return (c == lookNow ? blend : 0) + (c == lookWas ? 1 - blend : 0);
     }
 
     private final double[] colXyz = new double[2 * 4 * 3];
@@ -217,61 +245,19 @@ final class ImpactPart {
         return pass * s.master;
     }
 
-    private final double[] helix = new double[3 * 33];
-    private final float[] helixW = new float[33];
-    private final int[] helixC = new int[33];
-
-    private void alive(Stage s, int k, double fx, double fy, double fz, double dist, double w, double height, double stand,
-                       double sec) {
+    private void sparks(Stage s, int k, double fx, double fy, double fz, double dist, double w, double height, double stand,
+                        double sec) {
         FxStyle st = FxStyle.GLOW.layer(-69);
-        int n = 32;
-        for (int strand = 0; strand < 3; strand++) {
-            double phase = strand * Math.PI * 2 / 3 + k;
-            double dir = strand == 1 ? -1 : 1;
-            for (int j = 0; j <= n; j++) {
-                double v = j / (double) n;
-                double ang = phase + dir * (v * 9.0 + sec * (2.2 + 0.4 * strand));
-                double rad = w * (2.0 + 1.1 * Math.sin(v * 7.0 - sec * 3.0 + strand) + 1.4 * v);
-                helix[j * 3] = fx + Math.cos(ang) * rad;
-                helix[j * 3 + 1] = fy + v * height * 0.8;
-                helix[j * 3 + 2] = fz + Math.sin(ang) * rad;
-                double travel = 0.5 + 0.5 * Math.sin(v * 14 - sec * 6.0 + strand * 2);
-                helixW[j] = (float) (w * (0.35 + 0.35 * travel) * (1 - 0.6 * v));
-                helixC[j] = Stage.argb(Stage.mix(PALE, JADE, v), stand * (0.25 + 0.55 * travel) * Stage.smooth(v / 0.08)
-                        * (1 - Stage.smooth((v - 0.7) / 0.3)));
-            }
-            s.d.ribbon(FxTex.STREAK_SOFT, helix, n + 1, helixW, helixC, (float) (1 / (w * 6)), (float) (-sec * 0.8), st.intensity(1.2f));
-        }
-        int sparks = s.count(70);
+        int sparks = s.count(40);
         for (int i = 0; i < sparks; i++) {
             double h1 = Stage.hash(k * 2000 + i), h2 = Stage.hash(k * 2000 + i + 500), h3 = Stage.hash(k * 2000 + i + 900);
-            double ph = (sec * (0.18 + 0.3 * h1) + h2) % 1.0;
-            double ang = h3 * Math.PI * 2 + sec * (1.0 + h1) + ph * 4;
-            double rad = w * (1.2 + 3.5 * h2) * (1 + ph);
-            double size = dist * (0.003 + 0.004 * h3) * (0.7 + 0.5 * Math.sin(s.at * 1.3 + i));
-            double a = stand * Math.sin(ph * Math.PI) * (0.6 + 0.4 * Math.sin(s.at * 0.9 + i * 1.7));
+            double ph = (sec * (0.16 + 0.26 * h1) + h2) % 1.0;
+            double ang = h3 * Math.PI * 2 + sec * (0.6 + h1) + ph * 3;
+            double rad = w * (0.8 + 1.6 * h2) * (1 + 0.5 * ph);
+            double size = dist * (0.0025 + 0.003 * h3) * (0.7 + 0.5 * Math.sin(s.at * 1.3 + i));
+            double a = stand * Math.sin(ph * Math.PI) * (0.5 + 0.4 * Math.sin(s.at * 0.9 + i * 1.7));
             s.d.billboard(FxTex.GLOW_CORE, fx + Math.cos(ang) * rad, fy + ph * height * 0.75, fz + Math.sin(ang) * rad,
                     (float) size, (float) size, 0, Stage.argb(h1 > 0.7 ? WHITE : PALE, a), st);
-        }
-        double breathe = 0.8 + 0.2 * Math.sin(sec * 2.6 + k);
-        float disc = (float) (w * 11 * breathe);
-        s.d.quad(FxTex.GLOW_SOFT, fx, fy + 0.3, fz, disc, 0, 0, 0, 0, disc, Stage.argb(JADE, 0.55 * stand), st.bloom(false));
-        float hot = (float) (w * 4.5 * breathe);
-        s.d.quad(FxTex.GLOW_CORE, fx, fy + 0.35, fz, hot, 0, 0, 0, 0, hot, Stage.argb(PALE, 0.75 * stand), st.intensity(1.4f));
-        for (int r = 0; r < 2; r++) {
-            double ph = (sec / 1.6 + r * 0.5 + k * 0.3) % 1.0;
-            float rr = (float) (w * (3 + 16 * ph));
-            s.d.quad(RING, fx, fy + 0.4, fz, rr, 0, 0, 0, 0, rr, Stage.argb(PALE, 0.5 * stand * (1 - ph) * Stage.smooth(ph / 0.1)), st);
-        }
-        int tongues = s.count(16);
-        for (int i = 0; i < tongues; i++) {
-            double h1 = Stage.hash(k * 300 + i), h2 = Stage.hash(k * 300 + i + 40);
-            double ph = (sec * (0.6 + 0.5 * h1) + h2) % 1.0;
-            double ang = h1 * Math.PI * 2 + sec * 0.7;
-            double rad = w * (1.5 + 2.5 * h2);
-            double size = w * (1.6 + 1.2 * h1) * (1 - 0.5 * ph);
-            s.d.billboard(FxTex.GLOW_SOFT, fx + Math.cos(ang) * rad, fy + size * 0.6 + ph * w * 10, fz + Math.sin(ang) * rad,
-                    (float) (size * 0.6), (float) (size * 1.4), 0, Stage.argb(JADE, 0.45 * stand * Math.sin(ph * Math.PI)), st);
         }
     }
 

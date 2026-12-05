@@ -24,6 +24,7 @@ final class GiantPart {
     final double[] head = new double[3], chest = new double[3], foot = new double[3], mouth = new double[3];
     boolean hasBreak;
     double present, eyeVis = 1;
+    double pulled;
     double flash, white;
     double drawFlash;
     private double grow = 1;
@@ -118,12 +119,13 @@ final class GiantPart {
         }
         float[] saya = out[BlockyGiant.SAYA], chest = out[BlockyGiant.CHEST];
         double drawn = (t - p.drawFrom) / (double) Math.max(1, p.draw);
+        pulled = drawn <= 0 ? 0 : 1e6;
         if (k != null && saya != null && chest != null && drawn > 0 && drawn < 1.2) {
             double present = Stage.smooth(drawn / 0.22) * (1 - Stage.smooth((drawn - 0.84) / 0.16));
             double slide = Stage.easeInOut((drawn - 0.26) / 0.5);
             double leave = Stage.smooth((drawn - 0.8) / 0.2);
-            double mx = chest[0] + 5.0, my = chest[1] + 6.0, mz = chest[2] - 10.0;
-            double[] line = {-0.76, -0.64, -0.1};
+            double mx = chest[0] + (Armour.SPIRIT ? 0 : 5.0), my = chest[1] + (Armour.SPIRIT ? 6.3 : 6.0), mz = chest[2] - (Armour.SPIRIT ? 5.2 : 10.0);
+            double[] line = Armour.SPIRIT ? new double[]{-0.5, -0.62, 0.6} : new double[]{-0.76, -0.64, -0.1};
             float[] held = {0, 0, 0, 0, 0, 0, 1};
             double axisLen = Math.hypot(line[2], line[0]);
             turn(held, line[2] / axisLen, 0, -line[0] / axisLen, Math.acos(line[1]));
@@ -142,7 +144,12 @@ final class GiantPart {
             blend(k, free[0], free[1], free[2], free, leave);
             double hold = Stage.smooth((drawn - 0.04) / 0.2) * (1 - leave);
             reach(out[BlockyGiant.R_ARM], out[BlockyGiant.R_FORE], k[0] - line[0] * 1.6, k[1] - line[1] * 1.6, k[2] - line[2] * 1.6, 6.0, hold);
-            reach(out[BlockyGiant.L_ARM], out[BlockyGiant.L_FORE], saya[0] + line[0] * 5, saya[1] + line[1] * 5, saya[2] + line[2] * 5, -6.0, present);
+            if (Armour.SPIRIT) {
+                pulled = drawn < 0.16 ? 0 : slide >= 1 ? 1e6 : back;
+                reach(out[BlockyGiant.L_ARM], out[BlockyGiant.L_FORE], mx + 5.5, my - 4.5, mz - 3.5, -6.0, present * 0.7);
+            } else {
+                reach(out[BlockyGiant.L_ARM], out[BlockyGiant.L_FORE], saya[0] + line[0] * 5, saya[1] + line[1] * 5, saya[2] + line[2] * 5, -6.0, present);
+            }
         }
         double raised = Stage.easeInOut((t - p.raiseFrom) / (double) Math.max(1, p.raise));
         if (k != null && head != null && raised > 1e-4) {
@@ -301,6 +308,9 @@ final class GiantPart {
             boolean struck = s.t >= p.strike;
             double hit = struck ? ClimaxPart.struck(Math.min(s.t, p.freeze) - p.strike) : 0;
             double shown = Stage.clamp01((s.t - (p.drawFrom + p.draw * 0.2)) / Math.max(1.0, p.draw * (g.drawFree - 0.2)));
+            if (Armour.SPIRIT) {
+                shown = Stage.clamp01((pulled - g.guardY * GhostPart.KATANA) / Math.max(0.1, (g.tipY - g.guardY) * GhostPart.KATANA));
+            }
             if (shown <= 0.02) {
                 return;
             }
