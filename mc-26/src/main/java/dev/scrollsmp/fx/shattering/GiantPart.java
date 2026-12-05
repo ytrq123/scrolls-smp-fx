@@ -120,7 +120,26 @@ final class GiantPart {
         float[] saya = out[BlockyGiant.SAYA], chest = out[BlockyGiant.CHEST];
         double drawn = (t - p.drawFrom) / (double) Math.max(1, p.draw);
         pulled = drawn <= 0 ? 0 : 1e6;
-        if (k != null && saya != null && chest != null && drawn > 0 && drawn < 1.2) {
+        if (Armour.SPIRIT && k != null && chest != null && drawn > 0 && drawn < 1.2) {
+            double leave = Stage.smooth((drawn - 0.82) / 0.18);
+            double[] line = {-0.12, 0.42, -0.9};
+            float[] held = {0, 0, 0, 0, 0, 0, 1};
+            double axisLen = Math.hypot(line[2], line[0]);
+            turn(held, line[2] / axisLen, 0, -line[0] / axisLen, Math.acos(line[1]));
+            double bob = 0.5 * Math.sin(t * 0.07);
+            double px = chest[0] + 7.5, py = chest[1] + 4.0 + bob, pz = chest[2] - 15.5;
+            float[] free = java.util.Arrays.copyOf(k, k.length);
+            k[0] = (float) px;
+            k[1] = (float) py;
+            k[2] = (float) pz;
+            System.arraycopy(held, 3, k, 3, 4);
+            blend(k, free[0], free[1], free[2], free, leave);
+            reach(out[BlockyGiant.R_ARM], out[BlockyGiant.R_FORE], k[0] - line[0] * 1.6, k[1] - line[1] * 1.6, k[2] - line[2] * 1.6, 5.0, 1 - leave);
+            double grip = (g == null ? 1.44 : g.guardY) * GhostPart.KATANA;
+            double blade = ((g == null ? 19.22 : g.tipY) - (g == null ? 1.44 : g.guardY)) * GhostPart.KATANA;
+            double grown = Stage.smooth((drawn - 0.02) / 0.3);
+            pulled = grown >= 1 ? 1e6 : grip * Stage.smooth(drawn / 0.04) + blade * grown;
+        } else if (k != null && saya != null && chest != null && drawn > 0 && drawn < 1.2) {
             double present = Stage.smooth(drawn / 0.22) * (1 - Stage.smooth((drawn - 0.84) / 0.16));
             double slide = Stage.easeInOut((drawn - 0.26) / 0.5);
             double leave = Stage.smooth((drawn - 0.8) / 0.2);

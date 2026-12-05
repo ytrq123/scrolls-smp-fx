@@ -777,13 +777,12 @@ final class Armour {
         switch (material) {
             case LACQUER, SHEEN -> {
                 if (GLASS) {
-                    double fres = edge * edge;
-                    double k = 0.26 + 0.5 * fres + (material == SHEEN ? 0.26 : 0) + 0.22 * glow
-                            + 0.05 * Math.sin(sec * 2.1 + q * 0.7) + 0.1 * Math.max(0, n[1]);
-                    r = 0.1 * k + 0.4 * Math.max(0, k - 0.8);
-                    g = 0.94 * k;
-                    b = 0.6 * k + 0.25 * Math.max(0, k - 0.8);
-                    a = alpha * (material == SHEEN ? 0.9 : 0.46 + 0.42 * fres);
+                    double lit = Math.max(0, n[1] * 0.45 + ndv * 0.55);
+                    double k = 0.12 + 0.2 * lit + (material == SHEEN ? 0.42 + 0.2 * glow : 0) + 0.3 * edge * edge * edge
+                            + 0.08 * glow;
+                    r = 0.1 * k + 0.5 * Math.max(0, k - 0.62);
+                    g = 0.9 * k + 0.3 * Math.max(0, k - 0.62);
+                    b = 0.58 * k + 0.4 * Math.max(0, k - 0.62);
                     break;
                 }
                 double key = 0.085 + 0.17 * Math.max(0, n[1] * 0.45 + ndv * 0.55);

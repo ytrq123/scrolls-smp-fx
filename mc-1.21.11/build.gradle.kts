@@ -1,7 +1,7 @@
 plugins { id("net.fabricmc.fabric-loom-remap") version "1.19.3" }
 
 group = "dev.scrollsmp"
-version = "0.2.2"
+version = "0.2.3"
 
 base { archivesName.set("scrollsfx") }
 
