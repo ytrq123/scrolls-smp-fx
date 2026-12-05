@@ -4,21 +4,28 @@ Optional client mod for the Scrolls SMP server. Visuals only, no gameplay change
 
 ## Download
 
-https://github.com/ytrq123/scrolls-smp-fx/releases/latest/download/scrollsfx.jar
+Pick the file for your Minecraft version:
+
+| Minecraft | File |
+|---|---|
+| 1.21.11 | https://github.com/ytrq123/scrolls-smp-fx/releases/latest/download/scrollsfx.jar |
+| 26.1, 26.1.1, 26.1.2 | https://github.com/ytrq123/scrolls-smp-fx/releases/latest/download/scrollsfx-26.1.jar |
+| 26.2 | https://github.com/ytrq123/scrolls-smp-fx/releases/latest/download/scrollsfx-26.2.jar |
+| 26.3 | https://github.com/ytrq123/scrolls-smp-fx/releases/latest/download/scrollsfx-26.3.jar |
 
 ## You need
 
-- Minecraft Java Edition 1.21.11
-- Fabric Loader 0.16.0 or newer
-- Fabric API for 1.21.11
+- Minecraft Java Edition, one of the versions above
+- Fabric Loader (0.16.0 or newer for 1.21.11, the current one for 26.x)
+- Fabric API for your Minecraft version
 
 Works with Sodium, Iris and VulkanMod.
 
 ## Install
 
-1. Create a Fabric profile for Minecraft 1.21.11 (Modrinth App, Prism Launcher, CurseForge, or the Fabric installer: https://fabricmc.net/use/installer/).
-2. Put Fabric API and `scrollsfx.jar` into that profile's `mods` folder.
-3. Start the Fabric 1.21.11 profile and join the server as usual.
+1. Create a Fabric profile for your Minecraft version (Modrinth App, Prism Launcher, CurseForge, or the Fabric installer: https://fabricmc.net/use/installer/).
+2. Put Fabric API and the mod file into that profile's `mods` folder.
+3. Start the Fabric profile and join the server as usual.
 
 To update, download the same link again and replace the file.
 
