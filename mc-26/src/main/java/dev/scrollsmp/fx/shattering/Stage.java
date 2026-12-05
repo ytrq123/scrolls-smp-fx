@@ -9,8 +9,8 @@ final class Stage {
     static final double EYES_PX = 30.0;
     static final double EYES_UP_DEG = 17.2;
     static final double CLOUD_BASE = 192.0;
-    static final double TOP_SLOPE = Armour.SPIRIT ? 1.0 : 1.75;
-    static final double PX_SLOPE = Armour.SPIRIT ? 0.03 : 0.027;
+    static final double TOP_SLOPE = Armour.SPIRIT ? 0.8 : 1.75;
+    static final double PX_SLOPE = Armour.SPIRIT ? 0.036 : 0.027;
     double levelPx = LEVEL_PX;
     final double eyesUpDeg = EYES_UP_DEG;
     private double lift;
