@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "scrollsfx_dev",
+  "version": "0.0.0",
+  "name": "Scrolls SMP FX (development driver)",
+  "description": "Test automation for development runs only. Never shipped.",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.scrollsmp.fx.dev.FxDevDriver"]
+  },
+  "depends": {
+    "scrollsfx": "*"
+  }
+}

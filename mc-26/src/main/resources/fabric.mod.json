@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "scrollsfx",
+  "version": "${version}",
+  "name": "Scrolls SMP FX",
+  "description": "Optional client-side visual effects for the Scrolls SMP server. Visuals only: it never changes gameplay and never shows anything a normal player cannot see.",
+  "authors": ["Scrolls SMP"],
+  "environment": "client",
+  "mixins": ["scrollsfx.mixins.json"],
+  "entrypoints": {
+    "client": ["dev.scrollsmp.fx.mc.FxClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "${minecraft}",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

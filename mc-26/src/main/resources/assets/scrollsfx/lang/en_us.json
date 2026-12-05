@@ -1,0 +1,20 @@
+{
+  "scrollsfx.settings.title": "Scrolls SMP FX",
+  "scrollsfx.option.enabled": "Effects",
+  "scrollsfx.option.enabled.tooltip": "Turns every effect of this mod on or off. Turning it off fully applies after you rejoin the server; you then see the normal server version.",
+  "scrollsfx.option.quality": "Quality",
+  "scrollsfx.option.quality.tooltip": "Lower presets draw fewer and simpler effects for more FPS.",
+  "scrollsfx.option.camera_shake": "Camera shake: %s%%",
+  "scrollsfx.option.bloom": "Bloom",
+  "scrollsfx.option.bloom_strength": "Bloom strength: %s%%",
+  "scrollsfx.option.colour_grading": "Colour grading",
+  "scrollsfx.option.chromatic": "Hit distortion",
+  "scrollsfx.option.chromatic.tooltip": "Chromatic aberration and screen distortion on big hits.",
+  "scrollsfx.status.linked": "Connected: this server sends Scrolls SMP FX effects.",
+  "scrollsfx.status.unlinked": "This server does not send Scrolls SMP FX effects.",
+  "scrollsfx.status.off": "Effects are off.",
+  "scrollsfx.quality.low": "Low",
+  "scrollsfx.quality.medium": "Medium",
+  "scrollsfx.quality.high": "High",
+  "scrollsfx.quality.ultra": "Ultra"
+}

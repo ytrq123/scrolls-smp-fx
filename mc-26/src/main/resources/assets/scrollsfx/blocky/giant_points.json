@@ -1,0 +1,228 @@
+{
+ "frame": "figure pixels from the part's joint (the model's own space less (8, 8, 8)): x the figure's right, y up, z its back (front = -z, the model's north). Turn with the part as its model is turned.",
+ "parts": {
+  "head": {
+   "eyes": [
+    0.0,
+    5.976,
+    -5.227
+   ],
+   "eye_right": [
+    1.9,
+    5.976,
+    -5.227
+   ],
+   "eye_left": [
+    -1.9,
+    5.976,
+    -5.227
+   ],
+   "crescent_centre": [
+    0.0,
+    11.727,
+    -7.257
+   ],
+   "crescent_mount": [
+    0.0,
+    9.086,
+    -7.104
+   ],
+   "crescent_tip_right": [
+    6.109,
+    23.594,
+    -7.257
+   ],
+   "crescent_tip_left": [
+    -6.109,
+    23.594,
+    -7.257
+   ],
+   "crescent_mid_right": [
+    7.497,
+    14.778,
+    -7.257
+   ],
+   "crescent_mid_left": [
+    -7.497,
+    14.778,
+    -7.257
+   ],
+   "helmet_top": [
+    0.0,
+    14.868,
+    0.354
+   ]
+  },
+  "chest": {
+   "chest_centre": [
+    0.0,
+    3.7,
+    -3.6
+   ],
+   "heart": [
+    0.0,
+    3.7,
+    0.0
+   ],
+   "shoulder_top_right": [
+    8.735,
+    8.6,
+    -0.235
+   ],
+   "shoulder_top_left": [
+    -8.735,
+    8.6,
+    -0.235
+   ],
+   "neck": [
+    0.0,
+    7.6,
+    0.0
+   ],
+   "chest_knot": [
+    0.0,
+    4.375,
+    -4.3
+   ],
+   "sode_knot_right": [
+    7.749,
+    0.825,
+    -2.495
+   ],
+   "sode_knot_left": [
+    -7.749,
+    0.825,
+    -2.495
+   ]
+  },
+  "hip": {
+   "waist_front": [
+    0.0,
+    4.2,
+    -3.2
+   ],
+   "obi_knot": [
+    1.6,
+    4.05,
+    -3.75
+   ],
+   "hem_front": [
+    0.0,
+    -6.267,
+    -5.681
+   ],
+   "hem_back": [
+    0.0,
+    -6.267,
+    5.281
+   ],
+   "hem_right": [
+    7.796,
+    -6.343,
+    -0.1
+   ],
+   "hem_left": [
+    -7.796,
+    -6.343,
+    -0.1
+   ]
+  },
+  "right_fore": {
+   "fist": [
+    0.0,
+    -5.85,
+    0.0
+   ],
+   "wrist": [
+    0.0,
+    -4.5,
+    0.0
+   ]
+  },
+  "left_fore": {
+   "fist": [
+    0.0,
+    -5.85,
+    0.0
+   ],
+   "wrist": [
+    0.0,
+    -4.5,
+    0.0
+   ]
+  },
+  "right_arm": {
+   "elbow": [
+    0.0,
+    -4.0,
+    0.0
+   ]
+  },
+  "left_arm": {
+   "elbow": [
+    0.0,
+    -4.0,
+    0.0
+   ]
+  }
+ },
+ "katana": {
+  "frame": "figure pixels from the grip, in the frame of scrolls:f85/rig/katana (as tools/vfx-assets/f85/anim.py blade_point); the same for scrolls:f97/giant/katana and katana_broken",
+  "tip": [
+   0.0,
+   19.22,
+   3.29
+  ],
+  "blade_mid": [
+   0.0,
+   10.442,
+   0.254
+  ],
+  "blade_foot": [
+   0.0,
+   2.518,
+   0.018
+  ],
+  "guard": [
+   0.0,
+   1.444,
+   0.0
+  ],
+  "grip": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "katana_broken": {
+  "frame": "the same as katana",
+  "stub_tip": [
+   0.0,
+   7.487,
+   0.159
+  ],
+  "guard": [
+   0.0,
+   1.444,
+   0.0
+  ],
+  "grip": [
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "katana_glow": {
+  "frame": "kept for older readers: the same as katana",
+  "tip": [
+   0.0,
+   19.22,
+   3.29
+  ],
+  "blade_mid": [
+   0.0,
+   10.442,
+   0.254
+  ]
+ }
+}

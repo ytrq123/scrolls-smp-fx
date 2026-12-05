@@ -29,4 +29,6 @@ Works with Sodium, Iris and VulkanMod.
 
 To update, download the same link again and replace the file.
 
-MIT license.
+## Source
+
+Open source under the MIT license. `mc-1.21.11/` is the mod for Minecraft 1.21.11, `mc-26/` the same mod for 26.1 to 26.3. Build instructions are in each folder.
